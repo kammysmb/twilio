@@ -5,7 +5,7 @@
 [![Build Status](https://github.com/laravel-notification-channels/twilio/actions/workflows/ci.yml/badge.svg)](https://github.com/laravel-notification-channels/twilio/actions/workflows/ci.yml)
 [![Total Downloads](https://img.shields.io/packagist/dt/laravel-notification-channels/twilio.svg)](https://packagist.org/packages/laravel-notification-channels/twilio)
 
-This package makes it easy to send [Twilio notifications](https://documentation.twilio.com/docs) with Laravel 11.x
+This package makes it easy to send [Twilio notifications](https://documentation.twilio.com/docs) with Laravel 12 and 13.
 
 ## Contents
 
@@ -65,6 +65,10 @@ Twilio recommends always using a [Messaging Service](https://www.twilio.com/docs
 
 Having issues with SMS? Check Twilio's [best practices](https://www.twilio.com/docs/sms/services/services-best-practices).
 
+## Upgrading from 4.1 to 4.2
+
+We have dropped support for PHP < 8.3 and the minimum Laravel version is now 12. Other than that, there are no breaking changes.
+
 ## Upgrading from 3.x to 4.x
 
 We have dropped support for PHP < 8.2 and the minimum Laravel version is now 11. Other than that, there are no breaking changes.
@@ -86,7 +90,7 @@ suppressed.
 
 ## Usage
 
-Now you can use the channel in your `via()` method inside the notification:
+Now you can use the channel in your `via()` method inside the notification to send an **SMS**:
 
 ``` php
 use NotificationChannels\Twilio\TwilioChannel;
@@ -108,7 +112,7 @@ class AccountApproved extends Notification
 }
 ```
 
-You can also send an MMS:
+You can also send an **MMS**:
 
 ``` php
 use NotificationChannels\Twilio\TwilioChannel;
@@ -131,7 +135,36 @@ class AccountApproved extends Notification
 }
 ```
 
-Or create a Twilio call:
+You can also send using **Content Templates**:
+
+``` php
+use NotificationChannels\Twilio\TwilioChannel;
+use NotificationChannels\Twilio\TwilioContentTemplateMessage;
+use Illuminate\Notifications\Notification;
+
+class AccountApproved extends Notification
+{
+    public function via($notifiable)
+    {
+        return [TwilioChannel::class];
+    }
+
+    public function toTwilio($notifiable)
+    {
+        return (new TwilioContentTemplateMessage())
+            ->contentSid("HXXXXXXXXXXXXXXXXXXXXXXXX")
+            ->contentVariables([
+                '1' => 'John Doe',
+                '2' => 'ACME Inc.',
+            ]);
+    }
+}
+```
+
+> [!NOTE]
+> If sending via WhatsApp, you must add `whatsapp:` to the beginning of the phone number (i.e. `->from('whatsapp:+61428000382')`). The number must also be approved as a [WhatsApp Sender](https://www.twilio.com/console/sms/whatsapp/senders).
+
+Or create a **Twilio Call Message**:
 
 ``` php
 use NotificationChannels\Twilio\TwilioChannel;
@@ -169,6 +202,15 @@ public function routeNotificationForTwilio()
 - `from('')`: Accepts a phone to use as the notification sender.
 - `content('')`: Accepts a string value for the notification body.
 - `messagingServiceSid('')`: Accepts a messaging service SID to handle configuration.
+
+#### TwilioMmsMessage
+
+- `mediaUrl('')`: Set the message media url.
+
+#### TwilioContentTemplateMessage
+
+- `contentSid('')`: Set the content sid (starting with H).
+- `contentVariables([...])`: Set the content variables.
 
 #### TwilioCallMessage
 
